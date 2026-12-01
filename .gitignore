@@ -12,4 +12,3 @@ __pycache__/
 **/task4_strassen
 **/task5_6_matmul_compare
 **/task7_benchmark
-*.csv
