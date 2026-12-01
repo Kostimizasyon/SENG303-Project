@@ -1,0 +1,5 @@
+matrix,n,algorithm,trials,mean_us,median_us,std_us,min_us,max_us,qs_equals_ms,matches_std_sort
+HB/494_bus,494,QuickSort,1000,194.7061,159.8650,154.4508,113.3200,3686.6180,PASS,PASS
+HB/494_bus,494,MergeSort,1000,40.0065,40.5700,7.0608,28.0620,62.4700,PASS,PASS
+HB/bcspwr03,118,QuickSort,1000,13.3013,14.8790,3.5264,8.6510,27.9450,PASS,PASS
+HB/bcspwr03,118,MergeSort,1000,9.9293,9.2200,4.8144,7.7900,117.8350,PASS,PASS

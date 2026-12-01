@@ -1,0 +1,17 @@
+Linux sandbox 7.2.11-arch1-1 #1 SMP PREEMPT_DYNAMIC Fri, 16 Oct 2026 00:28:58 +0000 x86_64 GNU/Linux
+CPU(s):                                  20
+On-line CPU(s) list:                     0-19
+Model name:                              Intel(R) Core(TM) i5-14500HX
+Thread(s) per core:                      2
+Core(s) per socket:                      14
+CPU(s) scaling MHz:                      38%
+L1d cache:                               544 KiB (14 instances)
+L1i cache:                               704 KiB (14 instances)
+L2 cache:                                20 MiB (8 instances)
+L3 cache:                                24 MiB (1 instance)
+NUMA node0 CPU(s):                       0-19
+Vulnerability L1tf:                      Not affected
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       4.1Gi       8.0Gi       385Mi       3.8Gi        11Gi
+Swap:          4.0Gi          0B       4.0Gi
+g++ (GCC) 16.2.1 20260810

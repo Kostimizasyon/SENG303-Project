@@ -1,0 +1,13 @@
+# Python virtual environment & caches
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Compiled C++ objects and binaries
+*.o
+**/task2_sort
+**/task3_sort_compare
+**/task4_strassen
+**/task5_6_matmul_compare
+**/task7_benchmark

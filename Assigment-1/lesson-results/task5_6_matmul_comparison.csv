@@ -1,0 +1,5 @@
+matrix,n,padded_n,algorithm,cutoff,trials,mean_ms,median_ms,std_ms,min_ms,max_ms,max_abs_error,rel_frob_error,verified
+HB/494_bus,494,512,Conventional,64,15,80.2646,73.8602,14.6222,58.8214,111.0352,3.433197e-07,5.454733e-16,PASS
+HB/494_bus,494,512,Strassen,64,15,86.6041,84.7674,9.2043,66.3413,107.0272,3.433197e-07,5.454733e-16,PASS
+HB/bcspwr03,118,128,Conventional,64,50,0.8562,0.8509,0.0132,0.8464,0.8920,0.000000e+00,0.000000e+00,PASS
+HB/bcspwr03,118,128,Strassen,64,50,1.8124,1.6142,0.6888,1.1570,3.0448,0.000000e+00,0.000000e+00,PASS
