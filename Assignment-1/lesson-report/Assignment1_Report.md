@@ -79,6 +79,8 @@ Recorded directly in `lesson-results/system_info.txt`:
 - **Compiler & Flags:** `g++ (GCC) 16.2.1` with `-std=c++17 -O2 -Wall -Wextra -Wpedantic`
 - **Visualization:** Python 3.14 + `matplotlib` (`task7-8/task8_9_plot.py`)
 
+> **OS & Reproducibility Disclaimer:** All code and experimental benchmarks reported here were originally developed and executed on **Arch Linux (`x86_64`, `g++ 16.2.1`)**. Although the build system and C++ executables also support Windows and other platforms, re-running the benchmarks on a different operating system, compiler version, or hardware configuration may produce different execution times and speedup crossover points due to OS scheduling, memory allocation, and cache/frequency-scaling differences. All correctness verification checks remain identical across platforms.
+
 ### Timing & Repetition Methodology
 - **Clock:** Monotonic high-resolution `std::chrono::steady_clock` (microseconds `µs` for sorting, milliseconds `ms` for matrix multiplication).
 - **Isolation:** For sorting benchmarks, copying the original first row into a fresh working vector is performed *outside* the timed interval so only the sorting algorithm is measured.
