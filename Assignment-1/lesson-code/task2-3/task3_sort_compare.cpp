@@ -8,6 +8,7 @@
 #include <iomanip>
 #include <iostream>
 #include <numeric>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,9 @@ struct TimingStats {
 };
 
 static TimingStats compute_stats(std::vector<double> samples_us) {
+    if (samples_us.empty()) {
+        throw std::invalid_argument("compute_stats requires at least one sample.");
+    }
     std::sort(samples_us.begin(), samples_us.end());
     const size_t n = samples_us.size();
     double sum = std::accumulate(samples_us.begin(), samples_us.end(), 0.0);
@@ -101,7 +105,8 @@ static void compare_sorting_on_matrix(const std::string& path,
               << " | median = " << std::setw(8) << ms_stats.median_us << " us"
               << " | std = " << std::setw(7) << ms_stats.std_us << " us"
               << " | min/max = " << ms_stats.min_us << " / " << ms_stats.max_us << " us\n";
-    std::cout << "  Ratio (Quick / Merge, mean): " << (qs_stats.mean_us / ms_stats.mean_us) << "x\n\n";
+    double ratio = (ms_stats.mean_us > 0.0) ? (qs_stats.mean_us / ms_stats.mean_us) : 0.0;
+    std::cout << "  Ratio (Quick / Merge, mean): " << ratio << "x\n\n";
 
     csv << name << "," << original_row.size() << ",QuickSort," << trials << ","
         << qs_stats.mean_us << "," << qs_stats.median_us << "," << qs_stats.std_us << ","
@@ -114,22 +119,29 @@ static void compare_sorting_on_matrix(const std::string& path,
         << (qs_equals_ms ? "PASS" : "FAIL") << "," << (matches_std_sort ? "PASS" : "FAIL") << "\n";
 }
 
-int main() {
-    const int warmup_runs = 50;
-    const int trials = 1000;
+int main(int argc, char* argv[]) {
+    try {
+        const char* argv0 = (argc > 0) ? argv[0] : nullptr;
+        const int warmup_runs = 50;
+        const int trials = 1000;
 
-    std::ofstream csv("../lesson-results/task3_sorting_comparison.csv");
-    if (!csv.is_open()) {
-        std::cerr << "Failed to open output CSV in ../lesson-results/\n";
+        const std::string out_csv = resolve_results_path("task3_sorting_comparison.csv", argv0);
+        std::ofstream csv(out_csv);
+        if (!csv.is_open()) {
+            std::cerr << "Failed to open output CSV: " << out_csv << "\n";
+            return 1;
+        }
+
+        csv << "matrix,n,algorithm,trials,mean_us,median_us,std_us,min_us,max_us,qs_equals_ms,matches_std_sort\n";
+        csv << std::fixed << std::setprecision(4);
+
+        compare_sorting_on_matrix(resolve_data_path("494_bus/494_bus.mtx", argv0), "HB/494_bus", warmup_runs, trials, csv);
+        compare_sorting_on_matrix(resolve_data_path("bcspwr03/bcspwr03.mtx", argv0), "HB/bcspwr03", warmup_runs, trials, csv);
+
+        std::cout << "Saved Task 3 results to " << out_csv << "\n";
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << "\n";
         return 1;
     }
-
-    csv << "matrix,n,algorithm,trials,mean_us,median_us,std_us,min_us,max_us,qs_equals_ms,matches_std_sort\n";
-    csv << std::fixed << std::setprecision(4);
-
-    compare_sorting_on_matrix("../lesson-data/494_bus/494_bus.mtx", "HB/494_bus", warmup_runs, trials, csv);
-    compare_sorting_on_matrix("../lesson-data/bcspwr03/bcspwr03.mtx", "HB/bcspwr03", warmup_runs, trials, csv);
-
-    std::cout << "Saved Task 3 results to ../lesson-results/task3_sorting_comparison.csv\n";
-    return 0;
 }

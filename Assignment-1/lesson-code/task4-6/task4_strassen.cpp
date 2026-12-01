@@ -2,6 +2,7 @@
 #include "matmul.h"
 
 #include <cmath>
+#include <exception>
 #include <iomanip>
 #include <iostream>
 #include <string>
@@ -33,8 +34,14 @@ static void run_task4_on_matrix(const std::string& path, const std::string& name
     std::cout << "  ||A x A||_F   : " << std::sqrt(frob_sq) << "\n\n";
 }
 
-int main() {
-    run_task4_on_matrix("../lesson-data/494_bus/494_bus.mtx", "HB/494_bus");
-    run_task4_on_matrix("../lesson-data/bcspwr03/bcspwr03.mtx", "HB/bcspwr03");
-    return 0;
+int main(int argc, char* argv[]) {
+    try {
+        const char* argv0 = (argc > 0) ? argv[0] : nullptr;
+        run_task4_on_matrix(resolve_data_path("494_bus/494_bus.mtx", argv0), "HB/494_bus");
+        run_task4_on_matrix(resolve_data_path("bcspwr03/bcspwr03.mtx", argv0), "HB/bcspwr03");
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << "\n";
+        return 1;
+    }
 }

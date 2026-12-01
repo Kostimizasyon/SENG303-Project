@@ -9,6 +9,7 @@
 #include <iomanip>
 #include <iostream>
 #include <numeric>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -19,6 +20,9 @@ struct Stats {
 };
 
 static Stats compute_stats(std::vector<double> samples) {
+    if (samples.empty()) {
+        throw std::invalid_argument("compute_stats requires at least one sample.");
+    }
     std::sort(samples.begin(), samples.end());
     const size_t n = samples.size();
     double mean = std::accumulate(samples.begin(), samples.end(), 0.0) / static_cast<double>(n);
@@ -126,7 +130,7 @@ static void benchmark_case(const DenseMatrix& A, int cutoff, std::ofstream& csv)
 
     Stats conv_ms = time_conv_ms(A, mm_warmup, mm_trials);
     Stats str_ms  = time_strassen_ms(A, cutoff, mm_warmup, mm_trials);
-    double mm_speedup = conv_ms.mean / str_ms.mean;
+    double mm_speedup = (str_ms.mean > 0.0) ? (conv_ms.mean / str_ms.mean) : 0.0;
 
     std::cout << std::left << std::setw(22) << A.name
               << " | n=" << std::right << std::setw(4) << n
@@ -152,44 +156,51 @@ static void benchmark_case(const DenseMatrix& A, int cutoff, std::ofstream& csv)
         << (sort_ok ? "PASS" : "FAIL") << "," << (mm_cmp.passed ? "PASS" : "FAIL") << "\n";
 }
 
-int main() {
-    const int cutoff = 64;
+int main(int argc, char* argv[]) {
+    try {
+        const char* argv0 = (argc > 0) ? argv[0] : nullptr;
+        const int cutoff = 64;
 
-    DenseMatrix bcspwr03 = load_mtx_dense("../lesson-data/bcspwr03/bcspwr03.mtx", "HB/bcspwr03");
-    DenseMatrix bus494   = load_mtx_dense("../lesson-data/494_bus/494_bus.mtx",   "HB/494_bus");
-    DenseMatrix sherman1 = load_mtx_dense("../lesson-data/sherman1/sherman1.mtx", "HB/sherman1");
+        DenseMatrix bcspwr03 = load_mtx_dense(resolve_data_path("bcspwr03/bcspwr03.mtx", argv0), "HB/bcspwr03");
+        DenseMatrix bus494   = load_mtx_dense(resolve_data_path("494_bus/494_bus.mtx", argv0),   "HB/494_bus");
+        DenseMatrix sherman1 = load_mtx_dense(resolve_data_path("sherman1/sherman1.mtx", argv0), "HB/sherman1");
 
-    // Ordered sequence of matrix sizes: real SuiteSparse matrices + leading submatrices
-    std::vector<DenseMatrix> suite;
-    suite.push_back(extract_submatrix(bus494, 64, "HB/494_bus_sub64"));
-    suite.push_back(bcspwr03);
-    suite.push_back(extract_submatrix(bus494, 128, "HB/494_bus_sub128"));
-    suite.push_back(extract_submatrix(bus494, 192, "HB/494_bus_sub192"));
-    suite.push_back(extract_submatrix(bus494, 256, "HB/494_bus_sub256"));
-    suite.push_back(extract_submatrix(bus494, 384, "HB/494_bus_sub384"));
-    suite.push_back(bus494);
-    suite.push_back(extract_submatrix(sherman1, 512, "HB/sherman1_sub512"));
-    suite.push_back(extract_submatrix(sherman1, 768, "HB/sherman1_sub768"));
-    suite.push_back(sherman1);
+        // Ordered sequence of matrix sizes: real SuiteSparse matrices + leading submatrices
+        std::vector<DenseMatrix> suite;
+        suite.push_back(extract_submatrix(bus494, 64, "HB/494_bus_sub64"));
+        suite.push_back(bcspwr03);
+        suite.push_back(extract_submatrix(bus494, 128, "HB/494_bus_sub128"));
+        suite.push_back(extract_submatrix(bus494, 192, "HB/494_bus_sub192"));
+        suite.push_back(extract_submatrix(bus494, 256, "HB/494_bus_sub256"));
+        suite.push_back(extract_submatrix(bus494, 384, "HB/494_bus_sub384"));
+        suite.push_back(bus494);
+        suite.push_back(extract_submatrix(sherman1, 512, "HB/sherman1_sub512"));
+        suite.push_back(extract_submatrix(sherman1, 768, "HB/sherman1_sub768"));
+        suite.push_back(sherman1);
 
-    std::ofstream csv("../lesson-results/task7_benchmark_results.csv");
-    if (!csv.is_open()) {
-        std::cerr << "Failed to open ../lesson-results/task7_benchmark_results.csv\n";
+        const std::string out_csv = resolve_results_path("task7_benchmark_results.csv", argv0);
+        std::ofstream csv(out_csv);
+        if (!csv.is_open()) {
+            std::cerr << "Failed to open " << out_csv << "\n";
+            return 1;
+        }
+
+        csv << "dataset,n,padded_n,nnz,row0_nnz,sort_trials,mm_trials,cutoff,"
+            << "qs_mean_us,qs_median_us,qs_std_us,"
+            << "ms_mean_us,ms_median_us,ms_std_us,"
+            << "conv_mean_ms,conv_median_ms,conv_std_ms,"
+            << "strassen_mean_ms,strassen_median_ms,strassen_std_ms,"
+            << "mm_speedup,max_abs_error,rel_frob_error,sort_verified,mm_verified\n";
+
+        std::cout << "=== Task 7: Multi-Size Benchmark (Strassen cutoff = " << cutoff << ") ===\n";
+        for (const DenseMatrix& mat : suite) {
+            benchmark_case(mat, cutoff, csv);
+        }
+
+        std::cout << "\nSaved Task 7 benchmark results to " << out_csv << "\n";
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << "\n";
         return 1;
     }
-
-    csv << "dataset,n,padded_n,nnz,row0_nnz,sort_trials,mm_trials,cutoff,"
-        << "qs_mean_us,qs_median_us,qs_std_us,"
-        << "ms_mean_us,ms_median_us,ms_std_us,"
-        << "conv_mean_ms,conv_median_ms,conv_std_ms,"
-        << "strassen_mean_ms,strassen_median_ms,strassen_std_ms,"
-        << "mm_speedup,max_abs_error,rel_frob_error,sort_verified,mm_verified\n";
-
-    std::cout << "=== Task 7: Multi-Size Benchmark (Strassen cutoff = " << cutoff << ") ===\n";
-    for (const DenseMatrix& mat : suite) {
-        benchmark_case(mat, cutoff, csv);
-    }
-
-    std::cout << "\nSaved Task 7 benchmark results to ../lesson-results/task7_benchmark_results.csv\n";
-    return 0;
 }

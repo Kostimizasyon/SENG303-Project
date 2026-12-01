@@ -6,8 +6,10 @@ __pycache__/
 
 # Compiled C++ objects and binaries
 *.o
+*.exe
 **/task2_sort
 **/task3_sort_compare
 **/task4_strassen
 **/task5_6_matmul_compare
 **/task7_benchmark
+*.csv

@@ -4,6 +4,12 @@
 #include <stdexcept>
 
 int next_power_of_two(int n) {
+    if (n <= 1) {
+        return 1;
+    }
+    if (n > (1 << 30)) {
+        throw std::overflow_error("Matrix dimension too large for power-of-two padding.");
+    }
     int p = 1;
     while (p < n) {
         p <<= 1;
@@ -79,11 +85,22 @@ static std::vector<double> base_multiply(const std::vector<double>& A, const std
 }
 
 std::vector<double> strassen(const std::vector<double>& A, const std::vector<double>& B, int n, int cutoff) {
+    if (n <= 0) {
+        throw std::invalid_argument("Matrix dimension n must be positive for strassen().");
+    }
+    const size_t expected_size = static_cast<size_t>(n) * n;
+    if (A.size() != expected_size || B.size() != expected_size) {
+        throw std::invalid_argument("Input vector sizes do not match n*n in strassen().");
+    }
     if (n == 1) {
         return {A[0] * B[0]};
     }
     if (n <= cutoff) {
         return base_multiply(A, B, n);
+    }
+    if ((n & (n - 1)) != 0) {
+        throw std::invalid_argument(
+            "Direct strassen() with n > cutoff requires n to be a power of two; use strassen_multiply() for arbitrary sizes.");
     }
 
     const int half = n / 2;

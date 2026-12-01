@@ -1,6 +1,7 @@
 #include "matrix_io.h"
 #include "sorting.h"
 
+#include <exception>
 #include <iomanip>
 #include <iostream>
 #include <string>
@@ -64,9 +65,15 @@ static void run_task2_on_matrix(const std::string& path, const std::string& name
               << " | Merge Sort ascending: " << (is_ascending(ms_row) ? "YES" : "NO") << "\n\n";
 }
 
-int main() {
-    std::cout << std::fixed << std::setprecision(6);
-    run_task2_on_matrix("../lesson-data/494_bus/494_bus.mtx", "HB/494_bus");
-    run_task2_on_matrix("../lesson-data/bcspwr03/bcspwr03.mtx", "HB/bcspwr03");
-    return 0;
+int main(int argc, char* argv[]) {
+    try {
+        const char* argv0 = (argc > 0) ? argv[0] : nullptr;
+        std::cout << std::fixed << std::setprecision(6);
+        run_task2_on_matrix(resolve_data_path("494_bus/494_bus.mtx", argv0), "HB/494_bus");
+        run_task2_on_matrix(resolve_data_path("bcspwr03/bcspwr03.mtx", argv0), "HB/bcspwr03");
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << "\n";
+        return 1;
+    }
 }

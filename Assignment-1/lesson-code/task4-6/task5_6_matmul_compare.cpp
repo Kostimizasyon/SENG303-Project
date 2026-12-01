@@ -8,6 +8,7 @@
 #include <iomanip>
 #include <iostream>
 #include <numeric>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,9 @@ struct TimingStats {
 };
 
 static TimingStats compute_stats(std::vector<double> samples_ms) {
+    if (samples_ms.empty()) {
+        throw std::invalid_argument("compute_stats requires at least one sample.");
+    }
     std::sort(samples_ms.begin(), samples_ms.end());
     const size_t n = samples_ms.size();
     double sum = std::accumulate(samples_ms.begin(), samples_ms.end(), 0.0);
@@ -95,7 +99,7 @@ static void compare_matmul_on_matrix(const std::string& path,
     // Task 6: Execution time comparison
     TimingStats conv_stats = benchmark_conventional(A, warmup, trials);
     TimingStats strassen_stats = benchmark_strassen(A, cutoff, warmup, trials);
-    double speedup = conv_stats.mean_ms / strassen_stats.mean_ms;
+    double speedup = (strassen_stats.mean_ms > 0.0) ? (conv_stats.mean_ms / strassen_stats.mean_ms) : 0.0;
 
     std::cout << "=== Matrix: " << name << " (" << A.n << "x" << A.n
               << ", padded=" << padded_n << "x" << padded_n
@@ -129,20 +133,27 @@ static void compare_matmul_on_matrix(const std::string& path,
         << cmp.max_abs_error << "," << cmp.rel_frob_error << "," << (cmp.passed ? "PASS" : "FAIL") << "\n";
 }
 
-int main() {
-    const int cutoff = 64;
+int main(int argc, char* argv[]) {
+    try {
+        const char* argv0 = (argc > 0) ? argv[0] : nullptr;
+        const int cutoff = 64;
 
-    std::ofstream csv("../lesson-results/task5_6_matmul_comparison.csv");
-    if (!csv.is_open()) {
-        std::cerr << "Failed to open output CSV in ../lesson-results/\n";
+        const std::string out_csv = resolve_results_path("task5_6_matmul_comparison.csv", argv0);
+        std::ofstream csv(out_csv);
+        if (!csv.is_open()) {
+            std::cerr << "Failed to open output CSV: " << out_csv << "\n";
+            return 1;
+        }
+
+        csv << "matrix,n,padded_n,algorithm,cutoff,trials,mean_ms,median_ms,std_ms,min_ms,max_ms,max_abs_error,rel_frob_error,verified\n";
+
+        compare_matmul_on_matrix(resolve_data_path("494_bus/494_bus.mtx", argv0), "HB/494_bus", cutoff, 2, 15, csv);
+        compare_matmul_on_matrix(resolve_data_path("bcspwr03/bcspwr03.mtx", argv0), "HB/bcspwr03", cutoff, 5, 50, csv);
+
+        std::cout << "Saved Task 5-6 results to " << out_csv << "\n";
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << "\n";
         return 1;
     }
-
-    csv << "matrix,n,padded_n,algorithm,cutoff,trials,mean_ms,median_ms,std_ms,min_ms,max_ms,max_abs_error,rel_frob_error,verified\n";
-
-    compare_matmul_on_matrix("../lesson-data/494_bus/494_bus.mtx", "HB/494_bus", cutoff, 2, 15, csv);
-    compare_matmul_on_matrix("../lesson-data/bcspwr03/bcspwr03.mtx", "HB/bcspwr03", cutoff, 5, 50, csv);
-
-    std::cout << "Saved Task 5-6 results to ../lesson-results/task5_6_matmul_comparison.csv\n";
-    return 0;
 }

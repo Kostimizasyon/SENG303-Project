@@ -98,9 +98,10 @@ def plot_matmul() -> None:
     ax1.set_ylabel("Mean Time (ms)")
     ax1.legend(loc="upper left")
 
-    n_grid = np.linspace(64, 1000, 200)
-    ref_n3 = conv_ms[2] * (n_grid / n_vals[2]) ** 3.0
-    ref_str = str_ms[2] * (n_grid / n_vals[2]) ** math.log2(7)
+    n_grid = np.linspace(n_vals.min(), n_vals.max(), 200)
+    anchor = 2 if len(n_vals) > 2 else 0
+    ref_n3 = conv_ms[anchor] * (n_grid / n_vals[anchor]) ** 3.0
+    ref_str = str_ms[anchor] * (n_grid / n_vals[anchor]) ** math.log2(7)
 
     ax2.loglog(n_vals, conv_ms, "o-", color="#1a1a1a", lw=1.7, ms=5.5, label=f"Conventional (slope = {conv_slope:.2f})")
     ax2.loglog(n_vals, str_ms, "s--", color="#2b5c8f", lw=1.7, ms=5.5, label=f"Strassen (near-2^k slope = {str_slope_pow2:.2f})")
@@ -123,8 +124,11 @@ def plot_speedup_and_padding() -> None:
         ax1.axvline(p2, color="#aaaaaa", linestyle=":", lw=1.0)
 
     ax1.plot(n_vals, speedups, "o-", color="#1a1a1a", lw=1.7, ms=5.5, label="Speedup (Conv / Strassen)")
-    ax1.set_ylim(0.35, 1.42)
-    ax1.set_xlim(30, 1060)
+    y_min = min(float(speedups.min()), 1.0)
+    y_max = max(float(speedups.max()), 1.0)
+    y_pad = max(0.08, 0.12 * (y_max - y_min))
+    ax1.set_ylim(max(0.0, y_min - y_pad), y_max + y_pad)
+    ax1.set_xlim(max(0.0, float(n_vals.min()) * 0.5), float(n_vals.max()) * 1.06)
     ax1.set_title("Strassen Speedup vs. Matrix Size")
     ax1.set_xlabel("Matrix Dimension n (dotted lines = powers of 2)")
     ax1.set_ylabel("Speedup Ratio (T_conv / T_strassen)")
@@ -140,14 +144,18 @@ def plot_speedup_and_padding() -> None:
     b1 = ax2.bar(x_pos - w / 2, b_conv, width=w, color="#4a4a4a", label="Conventional")
     b2 = ax2.bar(x_pos + w / 2, b_str, width=w, color="#2b5c8f", label="Strassen")
 
+    max_bar = max(b_conv + b_str) if (b_conv or b_str) else 1.0
+    label_offset = max_bar * 0.015
     for bar in list(b1) + list(b2):
         h = bar.get_height()
-        ax2.text(bar.get_x() + bar.get_width() / 2, h + 15, f"{h:.0f}", ha="center", va="bottom", fontsize=8.5, color="#222222")
+        ax2.text(bar.get_x() + bar.get_width() / 2, h + label_offset, f"{h:.0f}", ha="center", va="bottom", fontsize=8.5, color="#222222")
 
-    ax2.axvline(2.5, color="#888888", linestyle="--", lw=1.0)
+    split_candidates = [idx for idx, row_idx in enumerate(bucket_indices) if int(rows[row_idx]["padded_n"]) == 1024]
+    if split_candidates and split_candidates[0] > 0:
+        ax2.axvline(split_candidates[0] - 0.5, color="#888888", linestyle="--", lw=1.0)
     ax2.set_xticks(x_pos)
     ax2.set_xticklabels(labels)
-    ax2.set_ylim(0, 1180)
+    ax2.set_ylim(0, max_bar * 1.15)
     ax2.set_title("Execution Time Within P=512 and P=1024 Buckets")
     ax2.set_ylabel("Mean Time (ms)")
     ax2.legend(loc="upper left", fontsize=9)
